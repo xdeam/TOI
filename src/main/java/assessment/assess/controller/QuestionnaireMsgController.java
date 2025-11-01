@@ -8,6 +8,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @RestController
 public class QuestionnaireMsgController {
     @Autowired
@@ -28,26 +31,30 @@ public class QuestionnaireMsgController {
 
     @RequestMapping("/ass/sendSsm")
     public String sendSsMessage(String msg, String rids) {
-        int senderid = 0;
-        int receiveid = 0;
-        if (msg != null) {
-            String[] rs = rids.split(";");
-            for (int i = 0; i < rs.length; i++) {
-                if (i == rs.length - 1) {
-                    senderid = Integer.parseInt(rs[0]);
-                } else {
-                    senderid = Integer.parseInt(rs[i + 1]);
-                }
-                receiveid = Integer.parseInt(rs[i]);
-                User sender = Utils.getUser();
-                SystemMessage message = new SystemMessage(SystemMessage.SystemMessageType_questionNair, sender, receiveid, msg + senderid);
+        if (msg == null || rids == null || rids.isEmpty()) {
+            return SUCCESS;
+        }
 
-                System.out.println(receiveid + "-----" + senderid + "----" + msg);
-
-                temporalMsgs.sendMessage(message);
-
+        String[] rs = rids.split(";");
+        List<Integer> receiverIds = new ArrayList<>(rs.length);
+        for (String r : rs) {
+            if (r != null && !r.isEmpty()) {
+                receiverIds.add(Integer.parseInt(r));
             }
+        }
 
+        if (receiverIds.isEmpty()) {
+            return SUCCESS;
+        }
+
+        User sender = Utils.getUser();
+        int size = receiverIds.size();
+        for (int i = 0; i < size; i++) {
+            int receiveid = receiverIds.get(i);
+            int senderid = receiverIds.get((i + 1) % size);
+            SystemMessage message = new SystemMessage(SystemMessage.SystemMessageType_questionNair, sender, receiveid, msg + senderid);
+            System.out.println(receiveid + "-----" + senderid + "----" + msg);
+            temporalMsgs.sendMessage(message);
         }
 
         return SUCCESS;
